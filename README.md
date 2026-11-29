@@ -40,6 +40,14 @@ send-email -t TO -s SUBJECT -m MSG [OPTIONS]
 
 API key resolution for HTTP mode: `-k`, then `SMTP2GO_API_KEY` in the environment, then `/etc/mwan-watchdog/watchdog.env`, then `/etc/mwan/mwan.env`.
 
+## Package update reports
+
+When invoked as `sendmail`, the command formats English reports from
+`unattended-upgrades` and Proxmox `pve-overlay` with status colors, package
+versions, and any required action. Both formats include the shared system
+information footer and attach the complete original report. Unknown report
+formats retain their original subject and body.
+
 ## Library
 
 Import `github.com/agoodkind/send-email/mailer` and use `mailer.New`, `Mailer.Send`, and helpers such as `mailer.ParseMsmtprc` / `mailer.LoadMsmtprc` if you need lower-level access.

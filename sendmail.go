@@ -100,20 +100,14 @@ func runSendmail(ctx context.Context, argv []string, stdin io.Reader) error {
 	}
 
 	client := mailer.New(newConfig(mailer.LoadAPIKeyFromEnvFiles(apiKeyFiles())))
+	message := packageReport(subject, body)
+	message.From = sender
+	message.Name = args.senderName
 	var failures []error
 
 	for _, recipient := range resolved {
-		sendErr := client.Send(
-			ctx,
-			mailer.Message{
-				To:      recipient,
-				Subject: subject,
-				Body:    body,
-				From:    sender,
-				Name:    args.senderName,
-				Caller:  sendmailName,
-			},
-		)
+		message.To = recipient
+		sendErr := client.Send(ctx, message)
 		if sendErr != nil {
 			slog.ErrorContext(ctx, "sendmail failed", "err", sendErr, "to", recipient)
 			failures = append(failures, fmt.Errorf("send to %s: %w", recipient, sendErr))

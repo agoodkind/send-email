@@ -6,7 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"strings"
+	"regexp"
 	"testing"
 )
 
@@ -49,10 +49,10 @@ func TestCollectSysInfo_routesLookupsByIPFamily(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		`<tr><td class="k">IPv4 ISP</td><td>IPv4 ISP</td></tr>`,
-		`<tr><td class="k">IPv6 ISP</td><td>IPv6 ISP</td></tr>`,
+		`<tr><td[^>]*>IPv4 ISP</td><td[^>]*>IPv4 ISP</td></tr>`,
+		`<tr><td[^>]*>IPv6 ISP</td><td[^>]*>IPv6 ISP</td></tr>`,
 	} {
-		if !strings.Contains(html, want) {
+		if !regexp.MustCompile(want).MatchString(html) {
 			t.Fatalf("rendered email missing %q", want)
 		}
 	}

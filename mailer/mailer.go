@@ -68,10 +68,14 @@ type Attachment struct {
 	Filename string
 	MIMEType string
 	Data     []byte
+	// Description appears beneath the filename in a report.
+	Description string
 }
 
 // Message is one outbound email.
 type Message struct {
+	// Report uses the compact status and version table layout for operation reports.
+	Report *Report
 	// Content defines the complete body order. It cannot be combined with Body,
 	// HTML, or Tables. HTML blocks require an explicit plain-text fallback.
 	Content []ContentBlock
@@ -130,36 +134,9 @@ func (m *Mailer) Send(ctx context.Context, msg Message) error {
 
 	from, name, caller := m.resolveIdentity(ctx, msg, host)
 
-	si := CollectSysInfo(ctx)
-	textMessage := msg.Body
-	if msg.Content != nil {
-		textMessage = renderContentText(msg.Content)
-	} else if len(msg.Tables) > 0 {
-		textMessage = formatTextTables(textMessage, msg.Tables)
-	}
-
-	textBody := FormatTextBody(textMessage, caller, host, m.cfg.Now)
-	preheader := msg.Preheader
-	if preheader == "" {
-		preheader = msg.Body
-		if len(msg.Content) > 0 {
-			preheader = renderContentText(msg.Content[:1])
-		}
-	}
-
-	htmlBody, err := renderHTML(
-		msg.Body,
-		msg.Tables,
-		msg.HTML,
-		msg.Content,
-		normalizePreheader(preheader),
-		caller,
-		host,
-		si,
-		m.cfg.Now,
-	)
+	textBody, htmlBody, err := m.renderMessage(ctx, msg, caller, host)
 	if err != nil {
-		return fmt.Errorf("render html: %w", err)
+		return err
 	}
 
 	msg.Inlines = validInlines(ctx, msg.Inlines)
@@ -186,7 +163,6 @@ func (m *Mailer) Send(ctx context.Context, msg Message) error {
 	case MethodSendmail:
 		return m.sendSMTP(ctx, from, name, msg, textBody, htmlBody)
 	case MethodAuto:
-		// Auto resolves to HTTP or Sendmail above; reaching here is a bug.
 		err := errors.New("auto transport not resolved")
 		slog.ErrorContext(ctx, "send-email auto unresolved", "err", err)
 
@@ -369,6 +345,52 @@ func (m *Mailer) Method() string {
 	}
 
 	return string(MethodSendmail)
+}
+
+func (m *Mailer) renderMessage(
+	ctx context.Context,
+	msg Message,
+	caller string,
+	host string,
+) (string, string, error) {
+	si := CollectSysInfo(ctx)
+	if msg.Report != nil {
+		return renderReport(msg, caller, host, si, m.cfg.Now)
+	}
+
+	textMessage := msg.Body
+	if msg.Content != nil {
+		textMessage = renderContentText(msg.Content)
+	} else if len(msg.Tables) > 0 {
+		textMessage = formatTextTables(textMessage, msg.Tables)
+	}
+
+	textBody := FormatTextBody(textMessage, caller, host, m.cfg.Now)
+	preheader := msg.Preheader
+	if preheader == "" {
+		preheader = msg.Body
+		if len(msg.Content) > 0 {
+			preheader = renderContentText(msg.Content[:1])
+		}
+	}
+
+	htmlBody, err := renderHTML(
+		msg.Body,
+		msg.Tables,
+		msg.HTML,
+		msg.Content,
+		normalizePreheader(preheader),
+		caller,
+		host,
+		si,
+		m.cfg.Now,
+	)
+	if err != nil {
+		slog.ErrorContext(ctx, "render email failed", "err", err)
+		return "", "", fmt.Errorf("render html: %w", err)
+	}
+
+	return textBody, htmlBody, nil
 }
 
 // LoadAPIKeyFromEnvFiles tries SMTP2GO_API_KEY from shell-style env files.
