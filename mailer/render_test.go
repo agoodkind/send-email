@@ -2,6 +2,7 @@ package mailer
 
 import (
 	"context"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -118,10 +119,10 @@ func TestRenderHTML_usesLegacyISPForBothFamilies(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		`<tr><td class="k">IPv4 ISP</td><td>Legacy ISP</td></tr>`,
-		`<tr><td class="k">IPv6 ISP</td><td>Legacy ISP</td></tr>`,
+		`<tr><td[^>]*>IPv4 ISP</td><td[^>]*>Legacy ISP</td></tr>`,
+		`<tr><td[^>]*>IPv6 ISP</td><td[^>]*>Legacy ISP</td></tr>`,
 	} {
-		if !strings.Contains(html, want) {
+		if !regexp.MustCompile(want).MatchString(html) {
 			t.Fatalf("rendered email missing %q", want)
 		}
 	}

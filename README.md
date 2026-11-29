@@ -40,6 +40,39 @@ send-email -t TO -s SUBJECT -m MSG [OPTIONS]
 
 API key resolution for HTTP mode: `-k`, then `SMTP2GO_API_KEY` in the environment, then `/etc/mwan-watchdog/watchdog.env`, then `/etc/mwan/mwan.env`.
 
+## Structured reports
+
+Submit an email with `Content-Type: application/vnd.send-email+json` to
+`sendmail -oi -t`. Its JSON body uses the library's `Message` fields.
+The email headers supply the subject, sender, and recipients. Producers supply
+the category, status, wording, table, and attachments. The renderer escapes report
+text and adds the required system information footer.
+
+```text
+To: root
+Subject: Storage: backup completed
+Content-Type: application/vnd.send-email+json
+
+{
+  "Caller": "backup",
+  "Report": {
+    "Category": "Backups",
+    "Status": "Backup completed",
+    "Tone": "success",
+    "Table": {
+      "Headers": ["Archive", "Size"],
+      "Rows": [["database", "420 MB"]]
+    }
+  }
+}
+```
+
+Report tones are `success` (green), `warning` (yellow), and `error` (red).
+`Summary` appears above the callout. `Action`, `Instruction`, and `Diagnostic`
+appear inside it. Attachments use `Filename`, `MIMEType`, base64-encoded `Data`,
+and an optional `Description`. A report cannot include `Body`, `HTML`, `Content`,
+or `Tables`. Ordinary emails retain their subject and body.
+
 ## Library
 
 Import `github.com/agoodkind/send-email/mailer` and use `mailer.New`, `Mailer.Send`, and helpers such as `mailer.ParseMsmtprc` / `mailer.LoadMsmtprc` if you need lower-level access.

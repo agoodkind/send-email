@@ -1,0 +1,20 @@
+{{define "footer"}}
+<div class="meta" style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(128,128,128,0.2);font-size:11px;opacity:0.6;overflow-wrap:anywhere;">
+<table style="border-collapse:collapse;font-size:inherit;width:100%;table-layout:fixed;">
+  <colgroup><col style="width:85px;"><col></colgroup>
+  <tr><td class="k" style="padding:1px 12px 1px 0;opacity:0.7;">Caller</td><td style="padding:1px 0;">{{.Caller}}</td></tr>
+  <tr><td class="k" style="padding:1px 12px 1px 0;opacity:0.7;">Time</td><td style="padding:1px 0;">{{.TimeStr}}</td></tr>
+  <tr><td class="k" style="padding:1px 12px 1px 0;opacity:0.7;">Host</td><td style="padding:1px 0;">{{.Hostname}}</td></tr>
+  <tr><td class="k" style="padding:1px 12px 1px 0;opacity:0.7;">Uptime</td><td style="padding:1px 0;">{{.Uptime}}</td></tr>
+  <tr><td class="k" style="padding:1px 12px 1px 0;opacity:0.7;">Load</td><td style="padding:1px 0;">{{.Load}}</td></tr>
+  <tr><td class="k" style="padding:1px 12px 1px 0;opacity:0.7;">Memory</td><td style="padding:1px 0;">{{.Memory}}</td></tr>
+  <tr><td class="k" style="padding:1px 12px 1px 0;opacity:0.7;">Disk</td><td style="padding:1px 0;">{{.Disk}}</td></tr>
+  <tr><td class="k" style="padding:1px 12px 1px 0;opacity:0.7;">Public IPv4</td><td style="padding:1px 0;">{{.Pub4}}</td></tr>
+  <tr><td class="k" style="padding:1px 12px 1px 0;opacity:0.7;">Public IPv6</td><td style="padding:1px 0;">{{.Pub6}}</td></tr>
+  <tr><td class="k" style="padding:1px 12px 1px 0;opacity:0.7;">IPv4 ISP</td><td style="padding:1px 0;">{{.ISP4}}</td></tr>
+  <tr><td class="k" style="padding:1px 12px 1px 0;opacity:0.7;">IPv6 ISP</td><td style="padding:1px 0;">{{.ISP6}}</td></tr>
+  {{range .Local4}}<tr><td class="k" style="padding:1px 12px 1px 0;opacity:0.7;">{{.Iface}}</td><td style="padding:1px 0;overflow-wrap:anywhere;">{{.IP}}</td></tr>{{end}}
+  {{range .Local6}}<tr><td class="k" style="padding:1px 12px 1px 0;opacity:0.7;">{{.Iface}}</td><td style="padding:1px 0;overflow-wrap:anywhere;">{{.IP}}</td></tr>{{end}}
+</table>
+</div>
+{{end}}

@@ -9,8 +9,11 @@ import (
 	"strings"
 )
 
-//go:embed email.html
+//go:embed email.html.tmpl
 var emailHTMLTmpl string
+
+//go:embed footer.html.tmpl
+var footerHTML string
 
 // RenderPlain expands escape sequences in msg the same way echo -e would
 // for simple "\n" pairs.
@@ -70,38 +73,15 @@ func renderHTML(
 		now = SystemClock
 	}
 
-	plainBody := RenderPlain(msg)
-	bodyLines := strings.Split(plainBody, "\n")
-	ispIPv4 := si.ISPIPv4
-	ispIPv6 := si.ISPIPv6
-	if ispIPv4 == "" && ispIPv6 == "" && si.ISP != "" {
-		ispIPv4 = si.ISP
-		ispIPv6 = si.ISP
-	}
-
-	data := htmlEmailData{
-		Content:   contentHTMLBlocks(content),
-		Preheader: preheader,
-		BodyLines: bodyLines,
-		Tables:    tables,
-		// #nosec G203 -- Message.HTML is the caller's own markup, documented as
-		// trusted and never built from network input.
-		HTMLBlock: template.HTML(rawHTML),
-		Caller:    caller,
-		TimeStr:   now().Format("2006-01-02 15:04:05 MST"),
-		Hostname:  hostname,
-		Uptime:    si.UptimeHuman,
-		Load:      si.LoadAverage,
-		Memory:    si.MemoryHuman,
-		Disk:      si.DiskRootHuman,
-		Pub4:      si.PublicIPv4,
-		Pub6:      si.PublicIPv6,
-		ISP4:      displayISP(ispIPv4),
-		ISP6:      displayISP(ispIPv6),
-		Local4:    parseIPRows(si.LocalIPv4Lines),
-		Local6:    parseIPRows(si.LocalIPv6Lines),
-	}
-	tmpl, err := template.New("email").Parse(emailHTMLTmpl)
+	data := metadata(caller, hostname, si, now)
+	data.Content = contentHTMLBlocks(content)
+	data.Preheader = preheader
+	data.BodyLines = strings.Split(RenderPlain(msg), "\n")
+	data.Tables = tables
+	// #nosec G203 -- Message.HTML is the caller's own markup, documented as
+	// trusted and never built from network input.
+	data.HTMLBlock = template.HTML(rawHTML)
+	tmpl, err := template.New("email").Parse(emailHTMLTmpl + footerHTML)
 	if err != nil {
 		wrapped := fmt.Errorf("parse email template: %w", err)
 		slog.Error("email template parse failed", "err", wrapped)
@@ -118,6 +98,31 @@ func renderHTML(
 	}
 
 	return buf.String(), nil
+}
+
+func metadata(caller, hostname string, si SysInfo, now Clock) htmlEmailData {
+	ispIPv4 := si.ISPIPv4
+	ispIPv6 := si.ISPIPv6
+	if ispIPv4 == "" && ispIPv6 == "" && si.ISP != "" {
+		ispIPv4 = si.ISP
+		ispIPv6 = si.ISP
+	}
+
+	return htmlEmailData{
+		Caller:   caller,
+		TimeStr:  now().Format("2006-01-02 15:04:05 MST"),
+		Hostname: hostname,
+		Uptime:   si.UptimeHuman,
+		Load:     si.LoadAverage,
+		Memory:   si.MemoryHuman,
+		Disk:     si.DiskRootHuman,
+		Pub4:     si.PublicIPv4,
+		Pub6:     si.PublicIPv6,
+		ISP4:     displayISP(ispIPv4),
+		ISP6:     displayISP(ispIPv6),
+		Local4:   parseIPRows(si.LocalIPv4Lines),
+		Local6:   parseIPRows(si.LocalIPv6Lines),
+	}
 }
 
 func normalizePreheader(text string) string {

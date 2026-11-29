@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<style>
+@media (prefers-color-scheme: dark) {
+  body, .email { background: #1d222b !important; color: #edf0f4 !important; }
+  .header { background: #252c36 !important; }
+  .muted { color: #b9c4d2 !important; }
+  .success { background: #213e32 !important; color: #b1e6c5 !important; }
+  .warning { background: #3b351b !important; border-color: #e5c847 !important; }
+  .status.warning { color: #f8e89b !important; }
+  .error { background: #39262c !important; border-color: #f28b94 !important; }
+  .status.error { background: #4b242a !important; color: #ffb8be !important; }
+  td, th, .email, .header, .attachment { border-color: #38404c !important; }
+}
+@media (max-width: 430px) {
+  .header, .content { padding: 20px !important; }
+}
+</style>
+</head>
+<body style="margin:0;padding:20px 12px;background:#f6f7f9;color:#20252c;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+<div class="email" style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e0e4ea;border-radius:12px;overflow:hidden;font-size:16px;line-height:1.6;">
+  <div class="header" style="padding:20px 28px;background:#f6f7f9;border-bottom:1px solid #e0e4ea;">
+    <p style="font-size:16px;font-weight:500;margin:0 0 6px;">{{.Subject}}</p>
+    <p class="muted" style="font-size:13px;color:#536173;margin:0;">{{with .Report.Category}}{{.}} · {{end}}{{.Time}}</p>
+  </div>
+  <div class="content" style="padding:28px;">
+    {{with .Report}}
+    <span class="status {{.Tone}}" style="display:inline-block;font-size:13px;font-weight:500;border-radius:5px;padding:4px 9px;margin-bottom:14px;{{if eq .Tone "success"}}background:#e9f5ee;color:#23603c;{{else if eq .Tone "warning"}}background:#fff5bd;color:#574500;{{else}}background:#fdebec;color:#a12530;{{end}}">{{.Status}}</span>
+    {{if .Summary}}<p style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere;">{{.Summary}}</p>{{end}}
+    {{if or .Action .Instruction .Diagnostic}}
+    <blockquote class="{{.Tone}}" style="padding:16px 18px;margin:22px 0 16px;border-left:3px solid {{if eq .Tone "success"}}#23603c;background:#e9f5ee;{{else if eq .Tone "warning"}}#c09a00;background:#fff5bd;{{else}}#bd303e;background:#fff0f1;{{end}}">
+      {{if .Action}}<p style="margin:0;font-weight:500;overflow-wrap:anywhere;">{{.Action}}</p>{{end}}
+      {{if .Instruction}}<p style="margin:5px 0 0;">{{.Instruction}}</p>{{end}}
+      {{if .Diagnostic}}<pre style="margin:9px 0 0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;">{{.Diagnostic}}</pre>{{end}}
+    </blockquote>
+    {{end}}
+    {{if .Table.Rows}}
+    <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;">
+      {{if .Table.Caption}}<caption style="text-align:left;">{{.Table.Caption}}</caption>{{end}}
+      <colgroup><col style="width:40%;"></colgroup>
+      <thead><tr>{{range .Table.Headers}}<th class="muted" scope="col" style="text-align:left;font-weight:500;color:#536173;font-size:12px;padding:10px 5px 10px 0;">{{.}}</th>{{end}}</tr></thead>
+      <tbody>{{range .Table.Rows}}<tr>{{range .}}<td style="padding:12px 5px 12px 0;vertical-align:top;border-top:1px solid #e5e8ee;overflow-wrap:anywhere;">{{.}}</td>{{end}}</tr>{{end}}</tbody>
+    </table>
+    {{end}}
+    {{end}}
+    {{range .Attachments}}
+    <div class="attachment" style="margin-top:24px;padding-top:18px;border-top:1px solid #e5e8ee;font-size:14px;">
+      <p class="muted" style="color:#536173;font-size:12px;margin:0 0 5px;">Attachment</p>
+      <p style="margin:0;">{{.Filename}}</p>
+      {{if .Description}}<p class="muted" style="color:#536173;font-size:13px;margin:7px 0 0;">{{.Description}}</p>{{end}}
+    </div>
+    {{end}}
+    {{template "footer" .Footer}}
+  </div>
+</div>
+</body>
+</html>
