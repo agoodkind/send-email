@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-//go:embed email.html
+//go:embed email.html.tmpl
 var emailHTMLTmpl string
 
 //go:embed footer.html.tmpl
