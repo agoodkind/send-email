@@ -10,16 +10,17 @@ import (
 	"strings"
 )
 
-// Report presents an operation's result, recovery action, and changed versions.
-// For example, an installed package update can require a reboot.
+// Report presents an operation's result, recovery action, and table.
+// For example, a backup job can report a failed upload and its retry action.
 type Report struct {
-	Status      string
-	Tone        ReportTone
-	Summary     string
-	Action      string
-	Instruction string
-	Diagnostic  string
-	Table       Table
+	Category    string     `json:"Category,omitempty"`
+	Status      string     `json:"Status"`
+	Tone        ReportTone `json:"Tone"`
+	Summary     string     `json:"Summary,omitempty"`
+	Action      string     `json:"Action,omitempty"`
+	Instruction string     `json:"Instruction,omitempty"`
+	Diagnostic  string     `json:"Diagnostic,omitempty"`
+	Table       Table      `json:"Table,omitzero"`
 }
 
 // ReportTone selects the status and callout colors in a report.

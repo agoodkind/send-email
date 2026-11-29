@@ -57,11 +57,7 @@ func runSendmail(ctx context.Context, argv []string, stdin io.Reader) error {
 		return fmt.Errorf("decode subject: %w", err)
 	}
 
-	body, err := decodeTextBody(
-		parsed.Header.Get(contentType),
-		parsed.Header.Get(transferEncoding),
-		parsed.Body,
-	)
+	message, err := decodeMessage(parsed)
 	if err != nil {
 		return err
 	}
@@ -100,9 +96,13 @@ func runSendmail(ctx context.Context, argv []string, stdin io.Reader) error {
 	}
 
 	client := mailer.New(newConfig(mailer.LoadAPIKeyFromEnvFiles(apiKeyFiles())))
-	message := packageReport(subject, body)
+	message.Subject = subject
 	message.From = sender
 	message.Name = args.senderName
+	if message.Caller == "" {
+		message.Caller = sendmailName
+	}
+
 	var failures []error
 
 	for _, recipient := range resolved {

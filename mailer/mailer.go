@@ -47,9 +47,9 @@ type Config struct {
 
 // Table renders escaped headers and cells in HTML and a plain-text table.
 type Table struct {
-	Caption string
-	Headers []string
-	Rows    [][]string
+	Caption string     `json:"Caption,omitempty"`
+	Headers []string   `json:"Headers,omitempty"`
+	Rows    [][]string `json:"Rows,omitempty"`
 }
 
 // InlineImage is one image carried inside the message and referenced from
@@ -58,45 +58,45 @@ type Table struct {
 //
 // [ContentHTML] blocks can also reference inline image filenames.
 type InlineImage struct {
-	Filename string
-	MIMEType string
-	Data     []byte
+	Filename string `json:"Filename"`
+	MIMEType string `json:"MIMEType"`
+	Data     []byte `json:"Data"`
 }
 
 // Attachment is a downloadable file included in an outbound message.
 type Attachment struct {
-	Filename string
-	MIMEType string
-	Data     []byte
+	Filename string `json:"Filename"`
+	MIMEType string `json:"MIMEType"`
+	Data     []byte `json:"Data"`
 	// Description appears beneath the filename in a report.
-	Description string
+	Description string `json:"Description,omitempty"`
 }
 
 // Message is one outbound email.
 type Message struct {
-	// Report uses the compact status and version table layout for operation reports.
-	Report *Report
+	// Report uses the compact status and table layout for operation reports.
+	Report *Report `json:"Report,omitempty"`
 	// Content defines the complete body order. It cannot be combined with Body,
 	// HTML, or Tables. HTML blocks require an explicit plain-text fallback.
-	Content []ContentBlock
+	Content []ContentBlock `json:"Content,omitempty"`
 	// Preheader overrides the inbox preview. Empty uses the body preview.
-	Preheader string
-	To        string
-	Subject   string
-	Body      string
-	From      string
-	Name      string
-	Caller    string
-	Tables    []Table
+	Preheader string  `json:"Preheader,omitempty"`
+	To        string  `json:"To,omitempty"`
+	Subject   string  `json:"Subject,omitempty"`
+	Body      string  `json:"Body,omitempty"`
+	From      string  `json:"From,omitempty"`
+	Name      string  `json:"Name,omitempty"`
+	Caller    string  `json:"Caller,omitempty"`
+	Tables    []Table `json:"Tables,omitempty"`
 	// HTML is inserted into the HTML part verbatim, after the body and before
 	// the tables. The caller owns its correctness and its escaping; it is not
 	// escaped here, so never build it from untrusted input. The plain text
 	// part does not carry it.
-	HTML string
+	HTML string `json:"HTML,omitempty"`
 	// Inlines are images referenced from HTML as cid:Filename.
-	Inlines []InlineImage
+	Inlines []InlineImage `json:"Inlines,omitempty"`
 	// Attachments are downloadable files, separate from inline images.
-	Attachments []Attachment
+	Attachments []Attachment `json:"Attachments,omitempty"`
 }
 
 // Mailer sends email via SMTP2GO HTTP or msmtp-compatible SMTP.

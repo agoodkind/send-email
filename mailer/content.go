@@ -21,10 +21,10 @@ const (
 // ContentBlock is one body block. HTML is trusted caller-owned markup; Text
 // supplies its required plain-text alternative. Table cells and text are escaped.
 type ContentBlock struct {
-	Kind  ContentKind
-	Text  string
-	HTML  string
-	Table *Table
+	Kind  ContentKind `json:"Kind"`
+	Text  string      `json:"Text,omitempty"`
+	HTML  string      `json:"HTML,omitempty"`
+	Table *Table      `json:"Table,omitempty"`
 }
 
 type htmlContentBlock struct {

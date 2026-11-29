@@ -37,20 +37,20 @@ func TestReportsKeepSharedFooterAndEscapeContent(t *testing.T) {
 
 	for _, tone := range []ReportTone{ReportSuccess, ReportWarning, ReportError} {
 		message := Message{
-			Subject: "host: update <result>",
+			Subject: "host: backup <result>",
 			Report: &Report{
 				Status:      "status",
 				Tone:        tone,
 				Action:      "action",
 				Instruction: "instruction",
-				Diagnostic:  "patch <error> & details",
+				Diagnostic:  "upload <error> & details",
 				Table: Table{
-					Headers: []string{"Package", "Previous", "Proposed"},
-					Rows:    [][]string{{"<package>", "1", "2"}},
+					Headers: []string{"Archive", "Size"},
+					Rows:    [][]string{{"<archive>", "420 MB"}},
 				},
 			},
 			Attachments: []Attachment{
-				{Filename: "update-log.txt", MIMEType: "text/plain", Data: []byte("full log")},
+				{Filename: "backup-log.txt", MIMEType: "text/plain", Data: []byte("full log")},
 			},
 		}
 		plain, html, err := renderReport(message, "caller", "host", si, now)
@@ -72,12 +72,12 @@ func TestReportsKeepSharedFooterAndEscapeContent(t *testing.T) {
 		}
 
 		callout, _, _ = strings.Cut(callout, "</blockquote>")
-		if !strings.Contains(callout, "patch &lt;error&gt; &amp; details") ||
-			strings.Contains(html, "<package>") {
-			t.Fatal("report did not escape the diagnostic inside the callout or the package name")
+		if !strings.Contains(callout, "upload &lt;error&gt; &amp; details") ||
+			strings.Contains(html, "<archive>") {
+			t.Fatal("report did not escape the diagnostic inside the callout or the archive name")
 		}
 
-		if strings.Index(html, "update-log.txt") > strings.Index(html, `class="meta"`) {
+		if strings.Index(html, "backup-log.txt") > strings.Index(html, `class="meta"`) {
 			t.Fatal("report footer precedes the attachment")
 		}
 	}
