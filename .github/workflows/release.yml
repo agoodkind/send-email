@@ -50,7 +50,7 @@ jobs:
           pattern: deb-*
           path: debs
           merge-multiple: true
-      - uses: morph027/apt-repo-action@v3
+      - uses: morph027/apt-repo-action@v4
         id: repository
         with:
           repo-name: send-email
