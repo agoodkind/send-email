@@ -79,12 +79,19 @@ func run(ctx context.Context, argv []string) error {
 	if err := m.Send(
 		ctx,
 		mailer.Message{
-			To:      args.to,
-			Subject: args.subject,
-			Body:    args.msg,
-			From:    args.from,
-			Name:    args.name,
-			Caller:  args.caller,
+			Content:     nil,
+			Styles:      "",
+			Preheader:   "",
+			To:          args.to,
+			Subject:     args.subject,
+			Body:        args.msg,
+			From:        args.from,
+			Name:        args.name,
+			Caller:      args.caller,
+			Tables:      nil,
+			HTML:        "",
+			Inlines:     nil,
+			Attachments: nil,
 		},
 	); err != nil {
 		wrapped := fmt.Errorf("send: %w", err)

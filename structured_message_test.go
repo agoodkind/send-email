@@ -5,11 +5,13 @@ import (
 	"net/mail"
 	"strings"
 	"testing"
+
+	"goodkind.io/send-email/mailer"
 )
 
-func TestStructuredMessageDecodesReportAndAttachment(t *testing.T) {
+func TestStructuredMessageDecodesContentStylesAndAttachment(t *testing.T) {
 	t.Parallel()
-	payload := `{"Caller":"backup","Report":{"Category":"Backups","Status":"Upload failed","Tone":"error","Diagnostic":"remote <error>","Table":{"Headers":["Archive","Size"],"Rows":[["database","420 MB"]]}},"Attachments":[{"Filename":"backup.log","MIMEType":"text/plain","Data":"ZnVsbCBsb2c=","Description":"Complete log"}]}`
+	payload := `{"Caller":"backup","Preheader":"Upload failed","Styles":".badge{font-family:monospace;}","Content":[{"Kind":"html","Text":"Upload failed","HTML":"<div class=\"badge\">Upload failed</div>"},{"Kind":"table","Table":{"Headers":["Archive","Size"],"Rows":[["database","420 MB"]]}}],"Attachments":[{"Filename":"backup.log","MIMEType":"text/plain","Data":"ZnVsbCBsb2c="}]}`
 	raw := "Content-Type: " + structuredMediaType + "\nContent-Transfer-Encoding: base64\n\n" +
 		base64.StdEncoding.EncodeToString([]byte(payload))
 	parsed, err := mail.ReadMessage(strings.NewReader(raw))
@@ -22,14 +24,19 @@ func TestStructuredMessageDecodesReportAndAttachment(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if message.Report == nil || message.Report.Category != "Backups" ||
-		message.Report.Diagnostic != "remote <error>" || message.Caller != "backup" {
-		t.Fatalf("unexpected report: %+v", message)
+	if message.Caller != "backup" || message.Preheader != "Upload failed" ||
+		message.Styles != ".badge{font-family:monospace;}" {
+		t.Fatalf("unexpected metadata: %+v", message)
 	}
 
-	if message.Report.Table.Rows[0][1] != "420 MB" ||
-		len(message.Attachments) != 1 || string(message.Attachments[0].Data) != "full log" {
-		t.Fatal("structured message changed the table or attachment")
+	if len(message.Content) != 2 || message.Content[0].Kind != mailer.ContentHTML ||
+		message.Content[1].Kind != mailer.ContentTable ||
+		message.Content[1].Table.Rows[0][1] != "420 MB" {
+		t.Fatalf("unexpected content blocks: %+v", message.Content)
+	}
+
+	if len(message.Attachments) != 1 || string(message.Attachments[0].Data) != "full log" {
+		t.Fatal("structured message changed the attachment")
 	}
 }
 
@@ -52,7 +59,7 @@ func TestStructuredMessageRejectsInvalidJSON(t *testing.T) {
 
 func TestOrdinaryMessageDoesNotInterpretJSON(t *testing.T) {
 	t.Parallel()
-	const body = `{"Report":{"Status":"Backup completed"}}`
+	const body = `{"Styles":".x{color:red;}"}`
 	parsed, err := mail.ReadMessage(strings.NewReader("Content-Type: text/plain\n\n" + body))
 	if err != nil {
 		t.Fatal(err)
@@ -63,7 +70,7 @@ func TestOrdinaryMessageDoesNotInterpretJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if message.Body != body || message.Report != nil {
+	if message.Body != body || message.Styles != "" || len(message.Content) != 0 {
 		t.Fatal("ordinary message content changed")
 	}
 }

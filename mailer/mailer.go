@@ -68,17 +68,16 @@ type Attachment struct {
 	Filename string `json:"Filename"`
 	MIMEType string `json:"MIMEType"`
 	Data     []byte `json:"Data"`
-	// Description appears beneath the filename in a report.
-	Description string `json:"Description,omitempty"`
 }
 
 // Message is one outbound email.
 type Message struct {
-	// Report uses the compact status and table layout for operation reports.
-	Report *Report `json:"Report,omitempty"`
 	// Content defines the complete body order. It cannot be combined with Body,
 	// HTML, or Tables. HTML blocks require an explicit plain-text fallback.
 	Content []ContentBlock `json:"Content,omitempty"`
+	// Styles is trusted caller-owned CSS appended to the HTML document's style
+	// block. Never build it from untrusted input.
+	Styles string `json:"Styles,omitempty"`
 	// Preheader overrides the inbox preview. Empty uses the body preview.
 	Preheader string  `json:"Preheader,omitempty"`
 	To        string  `json:"To,omitempty"`
@@ -354,9 +353,6 @@ func (m *Mailer) renderMessage(
 	host string,
 ) (string, string, error) {
 	si := CollectSysInfo(ctx)
-	if msg.Report != nil {
-		return renderReport(msg, caller, host, si, m.cfg.Now)
-	}
 
 	textMessage := msg.Body
 	if msg.Content != nil {
@@ -378,6 +374,7 @@ func (m *Mailer) renderMessage(
 		msg.Body,
 		msg.Tables,
 		msg.HTML,
+		msg.Styles,
 		msg.Content,
 		normalizePreheader(preheader),
 		caller,
