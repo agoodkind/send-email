@@ -28,6 +28,7 @@ type ipRow struct {
 
 type htmlEmailData struct {
 	Content   []htmlContentBlock
+	Styles    template.CSS
 	Preheader string
 	BodyLines []string
 	Tables    []Table
@@ -52,16 +53,17 @@ type htmlEmailData struct {
 // now defaults to [SystemClock] when nil; callers may inject a clock for
 // deterministic tests.
 func RenderHTML(msg, caller, hostname string, si SysInfo, now Clock) (string, error) {
-	return renderHTML(msg, nil, "", nil, normalizePreheader(msg), caller, hostname, si, now)
+	return renderHTML(msg, nil, "", "", nil, normalizePreheader(msg), caller, hostname, si, now)
 }
 
-// renderHTML builds the HTML body with a metadata footer. rawHTML comes from
-// [Message.HTML] and reaches the template unescaped, so only a caller that
-// owns that string may set it.
+// renderHTML builds the HTML body with a metadata footer. rawHTML and styles
+// come from [Message.HTML] and [Message.Styles] and reach the template
+// unescaped, so only a caller that owns those strings may set them.
 func renderHTML(
 	msg string,
 	tables []Table,
 	rawHTML string,
+	styles string,
 	content []ContentBlock,
 	preheader string,
 	caller string,
@@ -75,6 +77,8 @@ func renderHTML(
 
 	data := metadata(caller, hostname, si, now)
 	data.Content = contentHTMLBlocks(content)
+	// #nosec G203 -- Message.Styles is trusted caller-owned CSS.
+	data.Styles = template.CSS(styles)
 	data.Preheader = preheader
 	data.BodyLines = strings.Split(RenderPlain(msg), "\n")
 	data.Tables = tables
@@ -109,19 +113,25 @@ func metadata(caller, hostname string, si SysInfo, now Clock) htmlEmailData {
 	}
 
 	return htmlEmailData{
-		Caller:   caller,
-		TimeStr:  now().Format("2006-01-02 15:04:05 MST"),
-		Hostname: hostname,
-		Uptime:   si.UptimeHuman,
-		Load:     si.LoadAverage,
-		Memory:   si.MemoryHuman,
-		Disk:     si.DiskRootHuman,
-		Pub4:     si.PublicIPv4,
-		Pub6:     si.PublicIPv6,
-		ISP4:     displayISP(ispIPv4),
-		ISP6:     displayISP(ispIPv6),
-		Local4:   parseIPRows(si.LocalIPv4Lines),
-		Local6:   parseIPRows(si.LocalIPv6Lines),
+		Content:   nil,
+		Styles:    "",
+		Preheader: "",
+		BodyLines: nil,
+		Tables:    nil,
+		HTMLBlock: "",
+		Caller:    caller,
+		TimeStr:   now().Format("2006-01-02 15:04:05 MST"),
+		Hostname:  hostname,
+		Uptime:    si.UptimeHuman,
+		Load:      si.LoadAverage,
+		Memory:    si.MemoryHuman,
+		Disk:      si.DiskRootHuman,
+		Pub4:      si.PublicIPv4,
+		Pub6:      si.PublicIPv6,
+		ISP4:      displayISP(ispIPv4),
+		ISP6:      displayISP(ispIPv6),
+		Local4:    parseIPRows(si.LocalIPv4Lines),
+		Local6:    parseIPRows(si.LocalIPv6Lines),
 	}
 }
 

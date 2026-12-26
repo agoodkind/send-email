@@ -12,7 +12,7 @@ import (
 	"goodkind.io/send-email/mailer"
 )
 
-const structuredMediaType = "application/vnd.send-email+json"
+const structuredMediaType = "application/vnd.goodkind.io.send-email+json"
 
 var errTrailingJSON = errors.New("structured message must contain one JSON object")
 
@@ -32,7 +32,21 @@ func decodeMessage(parsed *mail.Message) (mailer.Message, error) {
 	}
 
 	if mediaType != structuredMediaType {
-		return mailer.Message{Body: body}, nil
+		return mailer.Message{
+			Content:     nil,
+			Styles:      "",
+			Preheader:   "",
+			To:          "",
+			Subject:     "",
+			Body:        body,
+			From:        "",
+			Name:        "",
+			Caller:      "",
+			Tables:      nil,
+			HTML:        "",
+			Inlines:     nil,
+			Attachments: nil,
+		}, nil
 	}
 
 	var message *mailer.Message
