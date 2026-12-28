@@ -39,27 +39,40 @@ jobs:
           name: deb-${{ matrix.arch }}
           path: dist/*.deb
           if-no-files-found: error
-  apt:
-    needs: deb
+  publish-deb:
+    needs:
+      - release
+      - deb
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ needs.release.outputs.tag }}
     steps:
       - uses: actions/download-artifact@v8
         with:
           pattern: deb-*
           path: debs
           merge-multiple: true
-      - uses: morph027/apt-repo-action@v4
-        id: repository
+      - name: Upload Debian packages to GitHub Release
+        run: gh release upload "${RELEASE_TAG}" debs/*.deb --clobber
+      - name: Create apt dispatch token
+        id: apt-token
+        if: vars.APT_DISPATCH_APP_ID != ''
+        uses: actions/create-github-app-token@v3
         with:
-          repo-name: send-email
-          scan-dir: debs
-          codename: stable
-          architectures: amd64 arm64
-          signing-key: ${{ secrets.APT_SIGNING_KEY }}
-      - uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ee7d7ca7d611ef8c2a07885e8362de0c
-          command: pages deploy ${{ steps.repository.outputs.dir }} --project-name=send-email-apt --branch=main
+          app-id: ${{ vars.APT_DISPATCH_APP_ID }}
+          private-key: ${{ secrets.APT_DISPATCH_PRIVATE_KEY }}
+          owner: agoodkind
+          repositories: apt
+          permission-contents: write
+      - name: Dispatch apt.goodkind.io rebuild
+        if: vars.APT_DISPATCH_APP_ID != ''
+        env:
+          GH_TOKEN: ${{ steps.apt-token.outputs.token }}
+        run: >-
+          gh api repos/agoodkind/apt/dispatches
+          -f event_type=release-published
+          -f "client_payload[repository]=${GITHUB_REPOSITORY}"
+          -f "client_payload[tag]=${RELEASE_TAG}"
