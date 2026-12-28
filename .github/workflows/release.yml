@@ -1,20 +1,47 @@
+# This workflow composes go-makefile release stages so Debian packages publish atomically inside each immutable GitHub Release before dispatching agoodkind/apt.
 name: Release
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.sha }}
+  cancel-in-progress: false
+
 jobs:
-  release:
-    uses: agoodkind/go-makefile/.github/workflows/_release.yml@main
-    with:
-      binary: send-email
+  tag:
+    uses: agoodkind/go-makefile/.github/workflows/_tag.yml@main
     permissions:
-      contents: write
+      contents: read
+    secrets: inherit
+
+  compile:
+    needs: tag
+    uses: agoodkind/go-makefile/.github/workflows/_build.yml@main
+    permissions:
+      contents: read
+    secrets: inherit
+    with:
+      release_tag: ${{ needs.tag.outputs.tag }}
+      platforms: ${{ needs.tag.outputs.platforms }}
+
+  package:
+    needs: [tag, compile]
+    uses: agoodkind/go-makefile/.github/workflows/_package.yml@main
+    permissions:
+      contents: read
       id-token: write
       attestations: write
     secrets: inherit
+    with:
+      release_tag: ${{ needs.tag.outputs.tag }}
+      platforms: ${{ needs.tag.outputs.platforms }}
+      archive_format: ${{ needs.tag.outputs.archive_format }}
+
   deb:
-    needs: release
+    needs: [tag, compile]
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -22,7 +49,7 @@ jobs:
     permissions:
       contents: read
     env:
-      RELEASE_TAG: ${{ needs.release.outputs.tag }}
+      RELEASE_TAG: ${{ needs.tag.outputs.tag }}
       DEB_ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v7
@@ -39,27 +66,37 @@ jobs:
           name: deb-${{ matrix.arch }}
           path: dist/*.deb
           if-no-files-found: error
-  publish-deb:
-    needs:
-      - release
-      - deb
-    runs-on: ubuntu-latest
+
+  publish:
+    needs: [tag, package, deb]
+    uses: agoodkind/go-makefile/.github/workflows/_publish.yml@main
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+    secrets: inherit
+    with:
+      release_tag: ${{ needs.tag.outputs.tag }}
+      platforms: ${{ needs.tag.outputs.platforms }}
+      module_suffix: ${{ needs.tag.outputs.module_suffix }}
+      archive_format: ${{ needs.tag.outputs.archive_format }}
+      checksums_file: ${{ needs.tag.outputs.checksums_file }}
+      additional_artifacts: |
+        deb-amd64
+        deb-arm64
+      binary: send-email
+
+  dispatch-apt:
+    needs: [tag, publish]
+    if: vars.APT_DISPATCH_APP_ID != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
-      GH_TOKEN: ${{ github.token }}
-      RELEASE_TAG: ${{ needs.release.outputs.tag }}
+      RELEASE_TAG: ${{ needs.tag.outputs.tag }}
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: deb-*
-          path: debs
-          merge-multiple: true
-      - name: Upload Debian packages to GitHub Release
-        run: gh release upload "${RELEASE_TAG}" debs/*.deb --repo "${GITHUB_REPOSITORY}" --clobber
       - name: Create apt dispatch token
         id: apt-token
-        if: vars.APT_DISPATCH_APP_ID != ''
         uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.APT_DISPATCH_APP_ID }}
@@ -68,7 +105,6 @@ jobs:
           repositories: apt
           permission-contents: write
       - name: Dispatch apt.goodkind.io rebuild
-        if: vars.APT_DISPATCH_APP_ID != ''
         env:
           GH_TOKEN: ${{ steps.apt-token.outputs.token }}
         run: >-
